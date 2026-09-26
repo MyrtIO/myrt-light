@@ -11,13 +11,15 @@
 #include <cupdate.h>
 #include <cwebserver.h>
 #include <cwifi_manager.h>
+#include <cpubsub.h>
+#include <esp_system.h>
 
 #include "provisioning_page.h"
 #include "config.h"
 
 #define LK(s) (s), (sizeof(s) - 1)
 #define PARSE_TOKENS 32
-#define JSON_BUF_SIZE 768
+#define JSON_BUF_SIZE 1024
 #define IP_BUF_SIZE 16
 #define OTA_ERROR_BUF_SIZE 96
 #define OTA_HEADER_BUF_SIZE 128
@@ -434,6 +436,35 @@ static void handle_get_system(void *user_data) {
 
     const char *ver = __DATE__ " " __TIME__;
     lwjson_serializer_add_string(&ser, LK("build_version"), ver, strlen(ver));
+    const char *idf = esp_get_idf_version();
+    lwjson_serializer_add_string(&ser, LK("idf_version"), idf, strlen(idf));
+    lwjson_serializer_add_uint(&ser, LK("uptime_ms"), atto_now());
+    lwjson_serializer_add_uint(&ser, LK("max_loop_ms"), device_max_loop_ms());
+
+    cwifi_diagnostics_t wifi;
+    cwifi_get_diagnostics(&wifi);
+    lwjson_serializer_start_object(&ser, LK("wifi"));
+    lwjson_serializer_add_bool(&ser, LK("connected"), cwifi_sta_is_connected());
+    lwjson_serializer_add_int(&ser, LK("rssi"), wifi.rssi);
+    lwjson_serializer_add_uint(&ser, LK("disconnect_count"), wifi.disconnect_count);
+    lwjson_serializer_add_uint(&ser, LK("reconnect_count"), wifi.reconnect_count);
+    lwjson_serializer_add_uint(&ser, LK("restart_count"), wifi.restart_count);
+    lwjson_serializer_add_uint(&ser, LK("last_disconnect_reason"), wifi.last_disconnect_reason);
+    lwjson_serializer_add_int(&ser, LK("last_disconnect_rssi"), wifi.last_disconnect_rssi);
+    lwjson_serializer_add_uint(&ser, LK("last_disconnect_ms"), wifi.last_disconnect_ms);
+    lwjson_serializer_add_uint(&ser, LK("offline_ms"), wifi.offline_ms);
+    lwjson_serializer_add_uint(&ser, LK("last_outage_ms"), wifi.last_outage_ms);
+    lwjson_serializer_end_object(&ser);
+
+    cpubsub_diagnostics_t mqtt;
+    cpubsub_get_diagnostics(&mqtt);
+    lwjson_serializer_start_object(&ser, LK("mqtt"));
+    lwjson_serializer_add_bool(&ser, LK("connected"), cpubsub_is_connected());
+    lwjson_serializer_add_uint(&ser, LK("connect_attempts"), mqtt.connect_attempts);
+    lwjson_serializer_add_uint(&ser, LK("connect_count"), mqtt.connect_count);
+    lwjson_serializer_add_uint(&ser, LK("max_connect_ms"), mqtt.max_connect_ms);
+    lwjson_serializer_add_int(&ser, LK("last_state"), mqtt.last_state);
+    lwjson_serializer_end_object(&ser);
 
     const char *network_mode = cwifi_network_mode_string();
     lwjson_serializer_add_string(&ser, LK("network_mode"), network_mode,

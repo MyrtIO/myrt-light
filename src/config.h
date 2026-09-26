@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,6 +24,7 @@ void device_id_init();
 const char *device_id();
 const char *device_hostname();
 const char *device_name();
+uint32_t device_max_loop_ms(void);
 
 #ifdef __cplusplus
 }

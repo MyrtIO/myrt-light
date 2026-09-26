@@ -128,7 +128,8 @@ static void update_state(void) {
     portEXIT_CRITICAL(&state_mutex);
 }
 
-static void render_task(void *) {
+static void render_task(void *arg) {
+    (void)arg;
     for (;;) {
         light_cmd_t cmd;
         while (xQueueReceive(cmd_queue, &cmd, 0) == pdTRUE) {

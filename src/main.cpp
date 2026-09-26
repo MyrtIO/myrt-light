@@ -21,6 +21,11 @@ static button_t btn = BUTTON_INIT(50);
 
 static bool manual_provisioning = false;
 static bool runtime_reconfigure_pending = false;
+static uint32_t max_loop_ms = 0;
+
+uint32_t device_max_loop_ms(void) {
+    return max_loop_ms;
+}
 
 static bool provisioning_enabled(void) {
     return manual_provisioning || !persistent_data_is_configured(&pdata);
@@ -48,7 +53,10 @@ static void build_wifi_config(void) {
         .password = pdata.wifi_password,
         .hostname = device_hostname(),
         .ap_ssid = device_hostname(),
-        .reconnect_interval_ms = 15000,
+        .reconnect_interval_ms = 5000,
+        .connect_timeout_ms = 30000,
+        .recovery_timeout_ms = 90000,
+        .disable_sleep = true,
     };
 }
 
@@ -61,6 +69,8 @@ static void build_mqtt_config(void) {
         .reconnect_delay = CONFIG_MQTT_RECONNECT_DELAY_MS,
         .username = pdata.mqtt_username,
         .password = pdata.mqtt_password,
+        .tcp_timeout_s = 1,
+        .socket_timeout_s = 3,
     };
 }
 
@@ -150,6 +160,8 @@ void setup() {
 }
 
 void loop() {
+    uint32_t loop_started = millis();
+    cwifi_loop();
     web_loop();
 
     if (runtime_reconfigure_pending) {
@@ -157,12 +169,15 @@ void loop() {
         apply_runtime_config();
     }
 
-    cwifi_loop();
     cpubsub_loop();
     mqtt_ha_loop();
 
     if (button_held(&btn, digitalRead(CONFIG_PROVISIONING_BUTTON_GPIO),
                     CONFIG_PROVISIONING_HOLD_MS)) {
         toggle_provisioning();
+    }
+    uint32_t elapsed = (uint32_t)millis() - loop_started;
+    if (elapsed > max_loop_ms) {
+        max_loop_ms = elapsed;
     }
 }
