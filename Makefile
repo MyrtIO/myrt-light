@@ -15,7 +15,6 @@ ESPOTA = python3 $(HOME)/.platformio/packages/framework-arduinoespressif32/tools
 define build_firmware
 	make provisioning-page
 	pio run -e $(1)
-	cp .pio/build/$(1)/firmware.factory.bin .pio/build/$(1)-firmware.bin
 endef
 
 define upload_ota
@@ -46,7 +45,7 @@ format:
 
 .PHONY: provisioning-page
 provisioning-page:
-	@cd $(PROVISIONING_PAGE_DIR); bun run build
+	@cd $(PROVISIONING_PAGE_DIR); pnpm run build
 	@python3 scripts/bin2source.py \
 	    $(PROVISIONING_PAGE_DIR)/dist/index.html.gz \
 		src/provisioning_page \

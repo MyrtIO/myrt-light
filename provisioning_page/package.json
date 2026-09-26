@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && bun run build:gz",
+    "build": "tsc && vite build && npm run build:gz",
     "build:gz": "cat dist/index.html | gzip -9 > dist/index.html.gz",
     "preview": "vite preview"
   },
